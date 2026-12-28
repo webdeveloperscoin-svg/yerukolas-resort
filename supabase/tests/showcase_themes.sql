@@ -10,6 +10,10 @@
 
 begin;
 
+-- Fixture (rolled back): the owner's stay times, which bookings need (0014). Not a real resort value.
+update public.settings set check_in_time = coalesce(check_in_time, time '14:00'), check_out_time = coalesce(check_out_time, time '11:00'),
+  day_out_start_time = coalesce(day_out_start_time, time '10:00'), day_out_end_time = coalesce(day_out_end_time, time '17:00');
+
 insert into auth.users (id, email) values
   ('00000000-0000-4000-a100-000000000001', 'st-admin@example.invalid'),
   ('00000000-0000-4000-a100-000000000002', 'st-visitor@example.invalid');
@@ -75,10 +79,10 @@ begin
   select string_agg(row_to_json(p)::text, ' ') into js from public.public_rooms() p;
   if js ~* '(ZZ-ST-SECRET|Secret Guest|9000000771|checked_in)' then raise exception 'FAIL S1 booking data leaked'; end if;
   if js like '%' || current_setting('test.a') || '"%' then raise exception 'FAIL S1 room id leaked'; end if;
-  if (select count(*) from public.public_rooms() where name like 'Room %') <> 7 then raise exception 'FAIL S1 the 7 rooms should be listed'; end if;
+  if (select count(*) from public.public_rooms() where name like 'Room %') <> 5 then raise exception 'FAIL S1 the 5 active rooms should be listed'; end if;
   perform pg_temp.expect('select 1 from public.rooms', 'permission denied for table rooms');
   perform pg_temp.expect('update public.rooms set show_on_website = false', 'permission denied for table rooms');
-  raise notice 'PASS S1  public_rooms(): the 7 rooms + test rooms, type, capacity, photos — no ids, guests or bookings; rooms table closed';
+  raise notice 'PASS S1  public_rooms(): the 5 active rooms + test rooms, type, capacity, photos — no ids, guests or bookings; rooms table closed';
 end $$;
 reset role;
 

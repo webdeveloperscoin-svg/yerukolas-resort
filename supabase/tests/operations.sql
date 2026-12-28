@@ -11,6 +11,10 @@
 
 begin;
 
+-- Fixture (rolled back): the owner's stay times, which bookings need (0014). Not a real resort value.
+update public.settings set check_in_time = coalesce(check_in_time, time '14:00'), check_out_time = coalesce(check_out_time, time '11:00'),
+  day_out_start_time = coalesce(day_out_start_time, time '10:00'), day_out_end_time = coalesce(day_out_end_time, time '17:00');
+
 insert into auth.users (id, email) values
   ('00000000-0000-4000-a200-000000000001', 'op-admin@example.invalid'),
   ('00000000-0000-4000-a200-000000000002', 'op-visitor@example.invalid');
@@ -94,6 +98,14 @@ reset role;
 -- =============================================================================
 select pg_temp.login('00000000-0000-4000-a200-000000000001');
 set local role authenticated;
+-- Fixture (rolled back at the end): two family rooms, so the family-room cases below can run.
+-- Room 6 and 7 are not in a fresh seed (5 rooms), so they are created here, after raising the limit.
+update public.settings set max_physical_rooms = max_physical_rooms + 2;
+update public.rooms set status = 'active' where name in ('Room 6', 'Room 7');
+insert into public.rooms (room_type_id, name, sort_order)
+select t.id, v.name, v.so from public.room_types t, (values ('Room 6', 6), ('Room 7', 7)) v(name, so)
+ where t.slug = 'family-room' and not exists (select 1 from public.rooms r where r.name = v.name);
+
 do $$
 declare t date := current_setting('test.today')::date; gc uuid := (select id from public.room_types where slug = 'garden-cottage');
         fam uuid := (select id from public.room_types where slug = 'family-room');

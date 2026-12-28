@@ -11,6 +11,10 @@
 
 begin;
 
+-- Fixture (rolled back): the owner's stay times, which bookings need (0014). Not a real resort value.
+update public.settings set check_in_time = coalesce(check_in_time, time '14:00'), check_out_time = coalesce(check_out_time, time '11:00'),
+  day_out_start_time = coalesce(day_out_start_time, time '10:00'), day_out_end_time = coalesce(day_out_end_time, time '17:00');
+
 insert into auth.users (id, email) values
   ('00000000-0000-4000-a100-000000000001', 'sc-admin@example.invalid'),
   ('00000000-0000-4000-a100-000000000002', 'sc-visitor@example.invalid');
@@ -140,11 +144,11 @@ begin
   if (select available_rooms from public.get_availability(pg_temp.d(20), pg_temp.d(21), 2) where slug = 'premium-cottage') <> 1 then raise exception 'FAIL C6 bookable now'; end if;
   perform pg_temp.expect(format('select public.admin_delete_room_type(%L)', t), 'ROOM_TYPE_IN_USE');
   update public.rooms set room_type_id = (select id from public.room_types where slug = 'garden-cottage') where id = r3;
-  if (select count(*) from public.rooms) <> 7 then raise exception 'FAIL C6 room count changed'; end if;
+  if (select count(*) from public.rooms) <> 5 then raise exception 'FAIL C6 room count changed'; end if;
   perform public.admin_delete_room_type(t);
   if exists (select 1 from public.room_types where id = t) then raise exception 'FAIL C6 unused type not deleted'; end if;
-  perform pg_temp.expect(format('select public.admin_delete_room_type(%L)', (select id from public.room_types where slug = 'family-room')), 'ROOM_TYPE_IN_USE');
-  raise notice 'PASS C6  new room type: listed when active, bookable only once a physical room is assigned; still 7 rooms; unused types removable, used ones kept';
+  perform pg_temp.expect(format('select public.admin_delete_room_type(%L)', (select id from public.room_types where slug = 'garden-cottage')), 'ROOM_TYPE_IN_USE');
+  raise notice 'PASS C6  new room type: listed when active, bookable only once a physical room is assigned; still 5 rooms; unused types removable, used ones kept';
 end $$;
 
 -- C7  Gallery
