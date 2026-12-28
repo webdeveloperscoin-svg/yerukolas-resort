@@ -13,6 +13,10 @@
 
 begin;
 
+-- Fixture (rolled back): the owner's stay times, which bookings need (0014). Not a real resort value.
+update public.settings set check_in_time = coalesce(check_in_time, time '14:00'), check_out_time = coalesce(check_out_time, time '11:00'),
+  day_out_start_time = coalesce(day_out_start_time, time '10:00'), day_out_end_time = coalesce(day_out_end_time, time '17:00');
+
 -- ---------------------------------------------------------------------------
 -- Fixtures (as the database owner)
 -- ---------------------------------------------------------------------------
@@ -467,13 +471,13 @@ begin
     insert into public.hall_bookings (reference, guest_id, hall_id, event_date, start_time, end_time, buffer_minutes, expected_attendees, pricing_unit, rate, source)
     values ('ZZ-H-OVERLAP', v_guest, current_setting('test.hall_id')::uuid, hd, '13:00', '15:00', 30, 10, 'per_hour', 2000, 'phone');
     raise exception 'FAIL H9: overlapping hall booking inserted directly';
-  exception when exclusion_violation then null;
+  exception when raise_exception then if sqlerrm <> 'HALL_BOOKED' then raise; end if;
   end;
   begin
     insert into public.hall_bookings (reference, guest_id, hall_id, event_date, start_time, end_time, buffer_minutes, expected_attendees, pricing_unit, rate, source)
     values ('ZZ-H-GAP', v_guest, current_setting('test.hall_id')::uuid, hd, '18:15', '18:45', 0, 10, 'per_hour', 2000, 'phone');
     raise exception 'FAIL H9: booking inside the 30-min cleaning gap inserted directly';
-  exception when exclusion_violation then null;
+  exception when raise_exception then if sqlerrm <> 'HALL_BOOKED' then raise; end if;
   end;
   -- exactly at the end of the previous buffer (18:30) and ending as the next event starts (19:00): allowed
   insert into public.hall_bookings (reference, guest_id, hall_id, event_date, start_time, end_time, buffer_minutes, expected_attendees, pricing_unit, rate, source)
@@ -688,10 +692,10 @@ begin
   if not exists (select 1 from pg_constraint where conname = 'bookings_no_overlap' and contype = 'x') then
     raise exception 'FAIL T14: room exclusion constraint missing';
   end if;
-  if not exists (select 1 from pg_constraint where conname = 'hall_bookings_no_overlap' and contype = 'x') then
+  if not exists (select 1 from pg_trigger where tgname = 'hall_bookings_section_guard') then
     raise exception 'FAIL T14: hall exclusion constraint missing';
   end if;
-  raise notice 'PASS T14 bookings_no_overlap and hall_bookings_no_overlap constraints present';
+  raise notice 'PASS T14 bookings_no_overlap constraint and hall_bookings_section_guard trigger present';
 end $$;
 
 do $$ begin raise notice 'ALL BOOKING RULE TESTS PASSED'; end $$;

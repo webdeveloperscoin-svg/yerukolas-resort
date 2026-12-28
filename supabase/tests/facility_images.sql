@@ -11,6 +11,10 @@
 
 begin;
 
+-- Fixture (rolled back): the owner's stay times, which bookings need (0014). Not a real resort value.
+update public.settings set check_in_time = coalesce(check_in_time, time '14:00'), check_out_time = coalesce(check_out_time, time '11:00'),
+  day_out_start_time = coalesce(day_out_start_time, time '10:00'), day_out_end_time = coalesce(day_out_end_time, time '17:00');
+
 insert into auth.users (id, email) values
   ('00000000-0000-4000-f000-000000000001', 'fi-admin@example.invalid'),
   ('00000000-0000-4000-f000-000000000002', 'fi-visitor@example.invalid');

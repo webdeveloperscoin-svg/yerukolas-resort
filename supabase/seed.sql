@@ -74,9 +74,7 @@ from (values
   ('garden-cottage', 'Room 2', 2),
   ('garden-cottage', 'Room 3', 3),
   ('poolside-room',  'Room 4', 4),
-  ('poolside-room',  'Room 5', 5),
-  ('family-room',    'Room 6', 6),
-  ('family-room',    'Room 7', 7)
+  ('poolside-room',  'Room 5', 5)
 ) as v(slug, name, sort_order)
 join public.room_types t on t.slug = v.slug
 on conflict (name) do nothing;

@@ -11,6 +11,10 @@
 
 begin;
 
+-- Fixture (rolled back): the owner's stay times, which bookings need (0014). Not a real resort value.
+update public.settings set check_in_time = coalesce(check_in_time, time '14:00'), check_out_time = coalesce(check_out_time, time '11:00'),
+  day_out_start_time = coalesce(day_out_start_time, time '10:00'), day_out_end_time = coalesce(day_out_end_time, time '17:00');
+
 -- ---------------------------------------------------------------------------
 -- Fixtures (as the database owner).  T = today in resort time.
 --   ZZ RM Type (2 500, 4 guests): rooms A, B, C, D
@@ -247,7 +251,7 @@ end $$;
 reset role;
 
 -- R11  Room limit: no room beyond max_physical_rooms
-update public.settings set max_physical_rooms = (select count(*) from public.rooms);
+update public.settings set max_physical_rooms = (select count(*) from public.rooms where status <> 'inactive');
 set local role authenticated;
 select pg_temp.login('00000000-0000-4000-e000-000000000001');
 do $$ begin
